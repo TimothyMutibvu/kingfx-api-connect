@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- The phone app lives in `expo/` (Expo Router, NativeWind); the root TanStack Start app is only its backend. Why: phone builds reach data only through one audited surface.
+- Phone code reads and writes data only through generated operations in `expo/lib/api.gen.ts`, declared under `src/routes/api/public/` with `apiHandlers`. Why: installed builds depend on that contract.
+- Broker calls (Deriv, MetaApi) that use a user's token run only on the server in `src/lib/brokers/*.server.ts`; tokens are stored encrypted with `BROKER_TOKEN_KEY` and never returned to the phone. Why: a token can move real money.
+- Public market prices come straight from Deriv's public WebSocket in `expo/lib/market.ts`. Why: they need no credentials and must stream live.
+- Trading limits live in `src/lib/trading-rules.ts` and are enforced in the order route, never only on the phone. Why: a modified app must not skip risk limits.
+- Strategy logic stays pure in `expo/lib/strategy.ts` with `bun test`; rules in `src/lib/trading-rules.ts` are tested with vitest in `src/test/`. Why: both decide real orders.
+- Owner (admin) rights come only from `public.user_roles` via `has_role`, granted by migration. Why: nobody may promote themselves.
