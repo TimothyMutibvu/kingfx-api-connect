@@ -1,0 +1,113 @@
+// One entry point for the routes: loads the caller's connection and talks to its broker.
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { apiError } from "@/lib/api-route";
+import type { Database } from "@/integrations/supabase/types";
+
+import { decryptToken } from "./crypto.server";
+import { derivClosePosition, derivPlaceOrder, derivSnapshot } from "./deriv.server";
+import { metaClosePosition, metaPlaceOrder, metaSnapshot } from "./metaapi.server";
+import { BrokerError, type BrokerSnapshot, type OrderRequest, type OrderResult, type StoredConnection } from "./types";
+
+type Client = SupabaseClient<Database>;
+
+/** Turns a broker failure into an answer the app shows; anything else stays a server error. */
+export async function brokerCall<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof BrokerError) throw apiError(400, error.message);
+    throw error;
+  }
+}
+
+export async function isOwner(supabase: Client, userId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+  if (error) throw error;
+  return data === true;
+}
+
+export interface License {
+  active: boolean;
+  lifetime: boolean;
+  expiresAt: string | null;
+}
+
+/** The caller's product key: the longest-lasting one they activated. The owner needs none. */
+export async function readLicense(supabase: Client, userId: string, owner: boolean): Promise<License> {
+  if (owner) return { active: true, lifetime: true, expiresAt: null };
+  const { data, error } = await supabase
+    .from("product_keys")
+    .select("expires_at")
+    .eq("redeemed_by", userId)
+    .order("expires_at", { ascending: false, nullsFirst: true })
+    .limit(1);
+  if (error) throw error;
+  const row = data[0];
+  if (!row) return { active: false, lifetime: false, expiresAt: null };
+  if (row.expires_at === null) return { active: true, lifetime: true, expiresAt: null };
+  return { active: new Date(row.expires_at).getTime() > Date.now(), lifetime: false, expiresAt: row.expires_at };
+}
+
+export async function requireLicense(supabase: Client, userId: string): Promise<void> {
+  const license = await readLicense(supabase, userId, await isOwner(supabase, userId));
+  if (!license.active) throw apiError(403, "Activate a KingFX product key first.");
+}
+
+export async function activeConnection(supabase: Client, userId: string): Promise<StoredConnection | null> {
+  const { data, error } = await supabase
+    .from("broker_connections")
+    .select("provider, account_id, app_id, region, is_demo, token_cipher")
+    .eq("user_id", userId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error) throw error;
+  const row = data[0];
+  if (!row) return null;
+  return {
+    provider: row.provider,
+    accountId: row.account_id,
+    appId: row.app_id,
+    region: row.region,
+    isDemo: row.is_demo,
+    token: await decryptToken(row.token_cipher),
+  };
+}
+
+const derivAuth = (c: StoredConnection) => ({ token: c.token, appId: c.appId ?? "" });
+const metaAuth = (c: StoredConnection) => ({ token: c.token, accountId: c.accountId, region: c.region ?? "new-york" });
+
+export function snapshot(c: StoredConnection): Promise<BrokerSnapshot> {
+  return brokerCall(() => (c.provider === "deriv" ? derivSnapshot(derivAuth(c), c.accountId) : metaSnapshot(metaAuth(c))));
+}
+
+export function placeOrder(c: StoredConnection, order: OrderRequest): Promise<OrderResult> {
+  return brokerCall(() =>
+    c.provider === "deriv" ? derivPlaceOrder(derivAuth(c), c.accountId, order) : metaPlaceOrder(metaAuth(c), order),
+  );
+}
+
+export function closePosition(c: StoredConnection, positionId: string): Promise<void> {
+  return brokerCall(() =>
+    c.provider === "deriv"
+      ? derivClosePosition(derivAuth(c), c.accountId, positionId)
+      : metaClosePosition(metaAuth(c), positionId),
+  );
+}
+
+/** How many Auto Trade orders the caller placed on this account since midnight UTC. */
+export async function autoTradesToday(supabase: Client, userId: string, c: StoredConnection): Promise<number> {
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  const { count, error } = await supabase
+    .from("trades")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("provider", c.provider)
+    .eq("account_id", c.accountId)
+    .eq("source", "auto")
+    .gte("created_at", start);
+  if (error) throw error;
+  return count ?? 0;
+}

@@ -2,41 +2,51 @@
 @tailwind components;
 @tailwind utilities;
 
-/* RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex. iOS system colors, with the
-   accents from Apple's increased-contrast set and a darker light muted text so every pairing clears 4.5:1. */
+/* RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex. KingFX is dark in both
+   appearances: black ground, crown gold accent, blue buy and red sell. */
 @layer base {
   :root {
-    --background: 242 242 247;
-    --foreground: 0 0 0;
-    --card: 255 255 255;
-    --card-foreground: 0 0 0;
-    --primary: 0 64 221;
-    --primary-foreground: 255 255 255;
-    --secondary: 229 229 234;
-    --secondary-foreground: 0 0 0;
-    --muted: 229 229 234;
-    --muted-foreground: 92 92 97;
-    --destructive: 215 0 21;
-    --destructive-foreground: 255 255 255;
-    --border: 231 231 232;
-    --input: 229 229 234;
+    --background: 10 10 11;
+    --foreground: 245 243 236;
+    --card: 21 21 23;
+    --card-foreground: 245 243 236;
+    --primary: 242 194 48;
+    --primary-foreground: 20 17 10;
+    --secondary: 31 31 34;
+    --secondary-foreground: 245 243 236;
+    --muted: 31 31 34;
+    --muted-foreground: 160 156 146;
+    --destructive: 255 91 82;
+    --destructive-foreground: 20 17 10;
+    --border: 42 42 46;
+    --input: 31 31 34;
+    --buy: 77 148 255;
+    --sell: 255 107 98;
+    --up: 47 191 113;
+    --buy-fill: 31 111 235;
+    --sell-fill: 217 58 50;
   }
 
   .dark:root {
-    --background: 0 0 0;
-    --foreground: 255 255 255;
-    --card: 28 28 30;
-    --card-foreground: 255 255 255;
-    --primary: 64 156 255;
-    --primary-foreground: 0 0 0;
-    --secondary: 44 44 46;
-    --secondary-foreground: 255 255 255;
-    --muted: 44 44 46;
-    --muted-foreground: 152 152 157;
-    --destructive: 255 69 58;
-    --destructive-foreground: 0 0 0;
-    --border: 56 56 58;
-    --input: 44 44 46;
+    --background: 10 10 11;
+    --foreground: 245 243 236;
+    --card: 21 21 23;
+    --card-foreground: 245 243 236;
+    --primary: 242 194 48;
+    --primary-foreground: 20 17 10;
+    --secondary: 31 31 34;
+    --secondary-foreground: 245 243 236;
+    --muted: 31 31 34;
+    --muted-foreground: 160 156 146;
+    --destructive: 255 91 82;
+    --destructive-foreground: 20 17 10;
+    --border: 42 42 46;
+    --input: 31 31 34;
+    --buy: 77 148 255;
+    --sell: 255 107 98;
+    --up: 47 191 113;
+    --buy-fill: 31 111 235;
+    --sell-fill: 217 58 50;
   }
 }
 

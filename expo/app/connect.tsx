@@ -1,0 +1,129 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { SegmentedControl } from "@/components/native";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
+import { connectBroker } from "@/lib/api.gen";
+import { errorMessage, useKingFx } from "@/lib/kingfx";
+import { space } from "@/lib/theme";
+
+type Provider = "deriv" | "metaapi";
+
+export default function ConnectScreen() {
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const { refreshMe } = useKingFx();
+  const [provider, setProvider] = useState<Provider>("deriv");
+  const [token, setToken] = useState("");
+  const [appId, setAppId] = useState("");
+  const [accountId, setAccountId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const complete = token.trim().length >= 8 && (provider === "deriv" ? appId.trim() !== "" : accountId.trim() !== "");
+
+  async function connect() {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const result = await connectBroker(
+        provider === "deriv"
+          ? { provider, token: token.trim(), appId: appId.trim() }
+          : { provider, token: token.trim(), accountId: accountId.trim() },
+      );
+      await refreshMe();
+      const inUse = result.connections.find((connection) => connection.isActive);
+      toast.show({ message: inUse ? `Connected · using your ${inUse.isDemo ? "demo" : "real"} account` : "Connected" });
+      router.back();
+    } catch (error) {
+      setProblem(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <ScrollView
+        className="flex-1 bg-background"
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ padding: space.margin, paddingBottom: insets.bottom + space.group }}
+      >
+        <SegmentedControl
+          options={[
+            { label: "Deriv", value: "deriv" },
+            { label: "MetaApi", value: "metaapi" },
+          ]}
+          value={provider}
+          onChange={(next) => {
+            setProvider(next);
+            setProblem(null);
+          }}
+        />
+
+        <Text variant="caption" className="mt-inset text-[15px] leading-[21px]">
+          {provider === "deriv"
+            ? "Create an API token with the Trade permission in your Deriv account, and register an application to get its App ID. Every demo and real account of the token is added."
+            : "For Exness, XM, FTMO and other MT4 or MT5 brokers. Add your trading account at metaapi.cloud, then paste its API token and Account ID here."}
+        </Text>
+
+        <View className="mt-inset gap-item">
+          <View className="gap-inline">
+            <Text className="text-[15px] font-semibold">{provider === "deriv" ? "Deriv API token" : "MetaApi token"}</Text>
+            <Input
+              value={token}
+              onChangeText={setToken}
+              placeholder="Paste the token"
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+              accessibilityLabel={provider === "deriv" ? "Deriv API token" : "MetaApi token"}
+            />
+          </View>
+          {provider === "deriv" ? (
+            <View className="gap-inline">
+              <Text className="text-[15px] font-semibold">Deriv App ID</Text>
+              <Input
+                value={appId}
+                onChangeText={setAppId}
+                placeholder="From your Deriv application"
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Deriv App ID"
+              />
+            </View>
+          ) : (
+            <View className="gap-inline">
+              <Text className="text-[15px] font-semibold">MetaApi Account ID</Text>
+              <Input
+                value={accountId}
+                onChangeText={setAccountId}
+                placeholder="e.g. 865d3a4d-3803-486d-bdf3-a85679d9fad2"
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="MetaApi Account ID"
+              />
+            </View>
+          )}
+        </View>
+
+        {problem ? <Text className="mt-item text-[15px] leading-[21px] text-destructive">{problem}</Text> : null}
+
+        <Button className={`mt-inset min-h-[52px] ${!complete || busy ? "opacity-50" : ""}`} disabled={!complete || busy} onPress={() => void connect()}>
+          {busy ? "Checking with the broker…" : "Connect"}
+        </Button>
+
+        <Text variant="caption" className="mt-inset text-[13px] leading-[18px]">
+          The token is checked with the broker, stored encrypted and never shown again. Your MT5 master password is
+          never needed. You can revoke the token at the broker at any time.
+        </Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
