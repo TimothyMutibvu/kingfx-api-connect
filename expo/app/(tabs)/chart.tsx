@@ -3,11 +3,13 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 import { CandleChart } from "@/components/kingfx/CandleChart";
+import { Popup, type PopupContent } from "@/components/kingfx/Popup";
 import { SegmentedControl } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, type Side, useKingFx } from "@/lib/kingfx";
+import { errorInfo, type Side, useKingFx } from "@/lib/kingfx";
+import { SIM_MESSAGE } from "@/lib/sim";
 import { useCandles, useQuotes } from "@/lib/market";
 import { useTabScreenPadding } from "@/lib/screen";
 import { analyze } from "@/lib/strategy";
@@ -38,6 +40,7 @@ export default function ChartScreen() {
   const [pending, setPending] = useState<Side | null>(null);
   const [confirm, setConfirm] = useState<Side | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [popup, setPopup] = useState<PopupContent | null>(null);
 
   const info = symbolByCode(symbol);
   const feed = useCandles(info.deriv, Number(timeframe));
@@ -60,10 +63,27 @@ export default function ChartScreen() {
     setProblem(null);
     setPending(side);
     try {
-      const trade = await order({ symbol, side, stopDistance: reading.stopDistance, confirmReal: real });
-      toast.show({ message: `${side === "buy" ? "Bought" : "Sold"} ${trade.symbol}` });
+      const result = await order({
+        symbol,
+        side,
+        stopDistance: reading.stopDistance,
+        confirmReal: real,
+        price: side === "buy" ? ask : bid,
+      });
+      if (result.simulated) {
+        setPopup({
+          title: "Deriv not connected",
+          code: result.failure.code,
+          message: result.failure.message,
+          note: `${SIM_MESSAGE}. See it on the Trade tab. Use Reconnect Deriv on the Account tab to trade for real.`,
+        });
+      } else {
+        toast.show({ message: `${side === "buy" ? "Bought" : "Sold"} ${result.trade.symbol}` });
+      }
     } catch (error) {
-      setProblem(errorMessage(error));
+      const failure = errorInfo(error);
+      if (failure.code) setPopup({ title: "Order not placed", code: failure.code, message: failure.message });
+      else setProblem(failure.message);
     } finally {
       setPending(null);
     }
@@ -183,6 +203,8 @@ export default function ChartScreen() {
           ) : null}
         </View>
       ) : null}
+
+      <Popup content={popup} onClose={() => setPopup(null)} />
 
       <Text variant="caption" className="mt-inset text-[13px] leading-[18px]">
         Each trade risks 1% of the balance with take profit at twice the risk.

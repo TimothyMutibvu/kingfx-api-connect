@@ -1,7 +1,18 @@
 import type { Side, SymbolCode } from "@/lib/trading-rules";
 
 /** A failure the user can act on; its message is shown in the app. */
-export class BrokerError extends Error {}
+export class BrokerError extends Error {
+  /** The broker's own error code, such as InvalidToken, shown with the message. */
+  readonly code: string | null;
+  /** True when the broker could not be reached or refused the sign-in, rather than refusing one order. */
+  readonly session: boolean;
+
+  constructor(message: string, code: string | null = null, session = false) {
+    super(message);
+    this.code = code;
+    this.session = session;
+  }
+}
 
 export interface BrokerPosition {
   id: string;

@@ -11,12 +11,19 @@ import { BrokerError, type BrokerSnapshot, type OrderRequest, type OrderResult, 
 
 type Client = SupabaseClient<Database>;
 
-/** Turns a broker failure into an answer the app shows; anything else stays a server error. */
+/** The answer status for a broker that could not be reached or refused the sign-in; the phone may simulate then. */
+export const BROKER_SESSION_STATUS = 424;
+
+/** Turns a broker failure into an answer the app shows, with the broker's code in front; anything else stays a server error. */
 export async function brokerCall<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
-    if (error instanceof BrokerError) throw apiError(400, error.message);
+    if (error instanceof BrokerError) {
+      console.error("[broker]", error.code ?? "BrokerError", error.message);
+      const text = error.code ? `[${error.code}] ${error.message}` : error.message;
+      throw apiError(error.session ? BROKER_SESSION_STATUS : 400, text);
+    }
     throw error;
   }
 }
@@ -75,7 +82,7 @@ export async function activeConnection(supabase: Client, userId: string): Promis
   };
 }
 
-const derivAuth = (c: StoredConnection) => ({ token: c.token, appId: c.appId ?? "" });
+const derivAuth = (c: StoredConnection) => ({ token: c.token, appId: c.appId ?? "", isDemo: c.isDemo });
 const metaAuth = (c: StoredConnection) => ({ token: c.token, accountId: c.accountId, region: c.region ?? "new-york" });
 
 export function snapshot(c: StoredConnection): Promise<BrokerSnapshot> {

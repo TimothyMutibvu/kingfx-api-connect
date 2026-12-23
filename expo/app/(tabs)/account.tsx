@@ -29,6 +29,7 @@ export default function AccountScreen() {
   const [accountUrl, setAccountUrl] = useState<string | null>(null);
   const [working, setWorking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [confirmReconnect, setConfirmReconnect] = useState(false);
 
   useEffect(() => {
     if (!ISSUER) return;
@@ -67,7 +68,25 @@ export default function AccountScreen() {
     }
   }
 
+  // Removes every saved Deriv account with its old token, then asks for a new API token and App ID.
+  async function reconnectDeriv() {
+    setConfirmReconnect(false);
+    setWorking("reconnect");
+    try {
+      for (const connection of me?.connections ?? []) {
+        if (connection.provider === "deriv") await disconnectBroker({ id: connection.id });
+      }
+      await refreshMe();
+      router.push({ pathname: "/connect", params: { reconnect: "deriv" } });
+    } catch (error) {
+      toast.show({ message: errorMessage(error) });
+    } finally {
+      setWorking(null);
+    }
+  }
+
   const signedIn = session.status === "signedIn";
+  const hasDeriv = me?.connections.some((connection) => connection.provider === "deriv") === true;
 
   return (
     <ScrollView className="flex-1 bg-background" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={padding}>
@@ -167,6 +186,27 @@ export default function AccountScreen() {
                   </View>
                 ))
               )}
+              {hasDeriv && me.license.active ? (
+                confirmReconnect ? (
+                  <View className="mt-item gap-item rounded-card bg-card p-inset">
+                    <Text className="text-[15px] leading-[21px]">
+                      This clears the saved Deriv token and its accounts, then asks for a new API token and App ID.
+                    </Text>
+                    <View className="flex-row gap-item">
+                      <Button variant="tinted" className="flex-1" onPress={() => setConfirmReconnect(false)}>
+                        Cancel
+                      </Button>
+                      <Button className="flex-1" onPress={() => void reconnectDeriv()}>
+                        Clear and reconnect
+                      </Button>
+                    </View>
+                  </View>
+                ) : (
+                  <Button className="mt-item" disabled={working !== null} onPress={() => setConfirmReconnect(true)}>
+                    {working === "reconnect" ? "Clearing old token…" : "Reconnect Deriv"}
+                  </Button>
+                )
+              ) : null}
               {me.license.active ? (
                 <Button variant={me.connections.length === 0 ? "default" : "tinted"} className="mt-item" onPress={() => router.push("/connect")}>
                   Connect broker

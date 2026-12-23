@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { connectBroker } from "@/lib/api.gen";
-import { errorMessage, useKingFx } from "@/lib/kingfx";
+import { errorInfo, useKingFx } from "@/lib/kingfx";
 import { space } from "@/lib/theme";
 
 type Provider = "deriv" | "metaapi";
@@ -18,6 +18,8 @@ export default function ConnectScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { refreshMe } = useKingFx();
+  const { reconnect } = useLocalSearchParams<{ reconnect?: string }>();
+  const reconnecting = reconnect === "deriv";
   const [provider, setProvider] = useState<Provider>("deriv");
   const [token, setToken] = useState("");
   const [appId, setAppId] = useState("");
@@ -41,7 +43,9 @@ export default function ConnectScreen() {
       toast.show({ message: inUse ? `Connected · using your ${inUse.isDemo ? "demo" : "real"} account` : "Connected" });
       router.back();
     } catch (error) {
-      setProblem(errorMessage(error));
+      const failure = errorInfo(error);
+      if (failure.code) console.error("[KingFX] connect failed", failure.code, failure.message);
+      setProblem(failure.code ? `${failure.message} (Error code: ${failure.code})` : failure.message);
     } finally {
       setBusy(false);
     }
@@ -55,20 +59,26 @@ export default function ConnectScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: space.margin, paddingBottom: insets.bottom + space.group }}
       >
-        <SegmentedControl
-          options={[
-            { label: "Deriv", value: "deriv" },
-            { label: "MetaApi", value: "metaapi" },
-          ]}
-          value={provider}
-          onChange={(next) => {
-            setProvider(next);
-            setProblem(null);
-          }}
-        />
+        {reconnecting ? (
+          <Text className="text-[20px] font-bold">Reconnect Deriv</Text>
+        ) : (
+          <SegmentedControl
+            options={[
+              { label: "Deriv", value: "deriv" },
+              { label: "MetaApi", value: "metaapi" },
+            ]}
+            value={provider}
+            onChange={(next) => {
+              setProvider(next);
+              setProblem(null);
+            }}
+          />
+        )}
 
         <Text variant="caption" className="mt-inset text-[15px] leading-[21px]">
-          {provider === "deriv"
+          {reconnecting
+            ? "The old Deriv token was cleared. Enter a new API token with the Trade permission and your App ID. KingFX authorizes with Deriv again before saving them."
+            : provider === "deriv"
             ? "Create an API token with the Trade permission in your Deriv account, and register an application to get its App ID. Every demo and real account of the token is added."
             : "For Exness, XM, FTMO and other MT4 or MT5 brokers. Add your trading account at metaapi.cloud, then paste its API token and Account ID here."}
         </Text>

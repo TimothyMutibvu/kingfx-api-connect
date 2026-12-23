@@ -1,5 +1,6 @@
 // App state shared by every screen: who is signed in, their key and broker, the live account, and Auto Trade.
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState } from "react-native";
 
 import {
@@ -13,13 +14,36 @@ import {
 } from "@/lib/api.gen";
 import { BackendUnavailableError, UpdateRequiredError } from "@/lib/lovable-api";
 import { type LovableSession, useLovableSession } from "@/lib/lovable-auth-phone";
-import { useCandles } from "@/lib/market";
+import { useCandles, useQuotes } from "@/lib/market";
+import { type SimTrade, simOutcome, simStake } from "@/lib/sim";
 import { analyze } from "@/lib/strategy";
 import { type FxCode, symbolByCode } from "@/lib/symbols-fx";
 
 export type Me = GetMeOutput;
 export type Account = GetAccountOutput;
 export type Side = "buy" | "sell";
+
+/** The status the server answers when the broker could not be reached or refused the sign-in. */
+const BROKER_SESSION_STATUS = 424;
+
+export type ErrorInfo = {
+  /** The broker's own code, such as InvalidToken. */
+  code: string | null;
+  message: string;
+  /** True when the broker session itself failed, so the trade never reached the broker. */
+  brokerDown: boolean;
+};
+
+/** A failed call split into the broker's error code and a message the person can act on. */
+export function errorInfo(error: unknown): ErrorInfo {
+  const text = errorMessage(error);
+  const match = /^\[([A-Za-z0-9_.-]+)\]\s*(.*)$/s.exec(text);
+  return {
+    code: match?.[1] ?? null,
+    message: match?.[2] || text,
+    brokerDown: error instanceof ApiError && error.status === BROKER_SESSION_STATUS,
+  };
+}
 
 /** A short message for a failed call, in words the person can act on. */
 export function errorMessage(error: unknown): string {
@@ -46,7 +70,19 @@ type KingFx = {
   setSymbol: (code: FxCode) => void;
   refreshMe: () => Promise<void>;
   refreshAccount: () => Promise<void>;
-  order: (input: { symbol: FxCode; side: Side; stopDistance: number; confirmReal: boolean }) => Promise<PlaceOrderOutput>;
+  /** Places the order; when Deriv's session fails it opens a Demo Simulation trade instead and says why. */
+  order: (input: {
+    symbol: FxCode;
+    side: Side;
+    stopDistance: number;
+    confirmReal: boolean;
+    price: number | null;
+  }) => Promise<{ simulated: false; trade: PlaceOrderOutput } | { simulated: true; trade: SimTrade; failure: ErrorInfo }>;
+  /** Demo Simulation trades kept on this phone. */
+  sims: SimTrade[];
+  /** Latest price per symbol code for the simulated trades. */
+  simPrices: Record<string, number>;
+  closeSim: (id: string) => void;
   auto: AutoState;
   setAuto: (on: boolean) => void;
 };
@@ -93,7 +129,9 @@ export function KingFxProvider({ children }: { children: ReactNode }) {
       setAccount(await getAccount());
       setAccountError(null);
     } catch (error) {
-      setAccountError(errorMessage(error));
+      const failure = errorInfo(error);
+      if (failure.code) console.error("[KingFX] account read failed", failure.code, failure.message);
+      setAccountError(failure.code ? `${failure.message} (${failure.code})` : failure.message);
     }
   }, [userId, hasConnection]);
 
@@ -132,13 +170,87 @@ export function KingFxProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, hasConnection, refreshAccount]);
 
-  const order = useCallback<KingFx["order"]>(
-    async (input) => {
-      const trade = await placeOrder({ ...input, source: "manual" });
-      void refreshAccount();
-      return trade;
+  // Demo Simulation trades live on this phone only, kept per signed-in person.
+  const [sims, setSims] = useState<SimTrade[]>([]);
+  const simsKey = userId ? `kingfx.sims.${userId}` : null;
+  useEffect(() => {
+    setSims([]);
+    if (!simsKey) return;
+    let stale = false;
+    AsyncStorage.getItem(simsKey)
+      .then((stored) => {
+        if (stale || !stored) return;
+        const parsed: unknown = JSON.parse(stored);
+        if (Array.isArray(parsed)) setSims(parsed as SimTrade[]);
+      })
+      .catch(() => undefined);
+    return () => {
+      stale = true;
+    };
+  }, [simsKey]);
+
+  const saveSims = useCallback(
+    (update: (current: SimTrade[]) => SimTrade[]) => {
+      setSims((current) => {
+        const next = update(current);
+        if (simsKey) void AsyncStorage.setItem(simsKey, JSON.stringify(next)).catch(() => undefined);
+        return next;
+      });
     },
-    [refreshAccount],
+    [simsKey],
+  );
+  const closeSim = useCallback((id: string) => saveSims((current) => current.filter((trade) => trade.id !== id)), [saveSims]);
+
+  const simSymbols = useMemo(() => [...new Set(sims.map((trade) => symbolByCode(trade.symbol).deriv))], [sims]);
+  const simQuotes = useQuotes(simSymbols);
+  const simPrices = useMemo(() => {
+    const prices: Record<string, number> = {};
+    for (const trade of sims) {
+      const tick = simQuotes[symbolByCode(trade.symbol).deriv]?.tick;
+      // A buy is valued at the bid and a sell at the ask, like a real position.
+      if (tick) prices[trade.symbol] = trade.side === "buy" ? tick.bid : tick.ask;
+    }
+    return prices;
+  }, [sims, simQuotes]);
+
+  // A simulated trade ends by itself at take profit or when its stake is lost.
+  useEffect(() => {
+    const ended = sims.filter((trade) => {
+      const price = simPrices[trade.symbol];
+      return price !== undefined && simOutcome(trade, price) !== null;
+    });
+    if (ended.length === 0) return;
+    const ids = new Set(ended.map((trade) => trade.id));
+    saveSims((current) => current.filter((trade) => !ids.has(trade.id)));
+  }, [sims, simPrices, saveSims]);
+
+  const balanceRef = useRef<number | null>(null);
+  balanceRef.current = account?.connected ? account.balance : null;
+
+  const order = useCallback<KingFx["order"]>(
+    async ({ price, ...input }) => {
+      try {
+        const trade = await placeOrder({ ...input, source: "manual" });
+        void refreshAccount();
+        return { simulated: false, trade };
+      } catch (error) {
+        const failure = errorInfo(error);
+        console.error("[KingFX] order failed", failure.code ?? "no code", failure.message);
+        // Only a failed Deriv session is simulated; a refused order or a risk limit stays an error.
+        if (!failure.brokerDown || price === null) throw error;
+        const trade: SimTrade = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          symbol: input.symbol,
+          side: input.side,
+          stake: simStake(balanceRef.current),
+          entry: price,
+          openedAt: Date.now(),
+        };
+        saveSims((current) => [trade, ...current].slice(0, 20));
+        return { simulated: true, trade, failure };
+      }
+    },
+    [refreshAccount, saveSims],
   );
 
   const isReal = account?.connected === true && !account.isDemo;
@@ -186,7 +298,9 @@ export function KingFxProvider({ children }: { children: ReactNode }) {
         void refreshAccount();
       })
       .catch((error: unknown) => {
-        const message = errorMessage(error);
+        const failure = errorInfo(error);
+        console.error("[KingFX] Auto Trade order failed", failure.code ?? "no code", failure.message);
+        const message = failure.code ? `${failure.message} (${failure.code})` : failure.message;
         // A daily limit or a refused order stops Auto Trade; an open position only waits.
         const waits = error instanceof ApiError && error.status === 409 && message.includes("open position");
         setAutoState((current) => ({ ...current, on: waits ? current.on : false, note: message }));
@@ -208,10 +322,13 @@ export function KingFxProvider({ children }: { children: ReactNode }) {
       refreshMe,
       refreshAccount,
       order,
+      sims,
+      simPrices,
+      closeSim,
       auto,
       setAuto,
     }),
-    [session, me, meStatus, account, accountError, symbol, refreshMe, refreshAccount, order, auto, setAuto],
+    [session, me, meStatus, account, accountError, symbol, refreshMe, refreshAccount, order, sims, simPrices, closeSim, auto, setAuto],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

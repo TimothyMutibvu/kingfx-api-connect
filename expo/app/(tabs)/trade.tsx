@@ -4,12 +4,13 @@ import { FlatList, Pressable, View } from "react-native";
 
 import { AccountBadge } from "@/components/kingfx/Badge";
 import { SignInCard } from "@/components/kingfx/SignInCard";
+import { SimTrades } from "@/components/kingfx/SimTrades";
 import { Toggle } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { closePosition, listTrades, type ListTradesOutput } from "@/lib/api.gen";
-import { errorMessage, useKingFx } from "@/lib/kingfx";
+import { errorInfo, useKingFx } from "@/lib/kingfx";
 import { useTabScreenPadding } from "@/lib/screen";
 import { formatMoney } from "@/lib/symbols-fx";
 
@@ -51,7 +52,8 @@ export default function TradeScreen() {
       toast.show({ message: "Position closed" });
       await refreshAccount();
     } catch (error) {
-      toast.show({ message: errorMessage(error) });
+      const failure = errorInfo(error);
+      toast.show({ message: failure.code ? `${failure.message} (${failure.code})` : failure.message });
     } finally {
       setClosing(null);
     }
@@ -207,6 +209,8 @@ export default function TradeScreen() {
           )}
         </>
       )}
+
+      {signedIn ? <SimTrades /> : null}
 
       {signedIn ? <Text className="mt-group text-[20px] font-bold">History</Text> : null}
       {signedIn && historyError ? (
