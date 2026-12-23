@@ -20,6 +20,7 @@ import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
 import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
 import { Route as ApiPublicUsersRouteImport } from './routes/api/public/users'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicZzdebugRouteImport } from './routes/api/public/zzdebug'
 import { Route as ApiPublicConnectionsIdRouteImport } from './routes/api/public/connections.$id'
 import { Route as ApiPublicKeysIdRouteImport } from './routes/api/public/keys.$id'
 import { Route as ApiPublicPositionsIdRouteImport } from './routes/api/public/positions.$id'
@@ -80,6 +81,11 @@ const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   path: '/api/public/version',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicZzdebugRoute = ApiPublicZzdebugRouteImport.update({
+  id: '/api/public/zzdebug',
+  path: '/api/public/zzdebug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicConnectionsIdRoute = ApiPublicConnectionsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/users': typeof ApiPublicUsersRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/zzdebug': typeof ApiPublicZzdebugRoute
   '/api/public/connections/$id': typeof ApiPublicConnectionsIdRoute
   '/api/public/keys/$id': typeof ApiPublicKeysIdRoute
   '/api/public/positions/$id': typeof ApiPublicPositionsIdRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/users': typeof ApiPublicUsersRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/zzdebug': typeof ApiPublicZzdebugRoute
   '/api/public/connections/$id': typeof ApiPublicConnectionsIdRoute
   '/api/public/keys/$id': typeof ApiPublicKeysIdRoute
   '/api/public/positions/$id': typeof ApiPublicPositionsIdRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/users': typeof ApiPublicUsersRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/zzdebug': typeof ApiPublicZzdebugRoute
   '/api/public/connections/$id': typeof ApiPublicConnectionsIdRoute
   '/api/public/keys/$id': typeof ApiPublicKeysIdRoute
   '/api/public/positions/$id': typeof ApiPublicPositionsIdRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/api/public/profile'
     | '/api/public/users'
     | '/api/public/version'
+    | '/api/public/zzdebug'
     | '/api/public/connections/$id'
     | '/api/public/keys/$id'
     | '/api/public/positions/$id'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/api/public/profile'
     | '/api/public/users'
     | '/api/public/version'
+    | '/api/public/zzdebug'
     | '/api/public/connections/$id'
     | '/api/public/keys/$id'
     | '/api/public/positions/$id'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/api/public/profile'
     | '/api/public/users'
     | '/api/public/version'
+    | '/api/public/zzdebug'
     | '/api/public/connections/$id'
     | '/api/public/keys/$id'
     | '/api/public/positions/$id'
@@ -219,6 +231,7 @@ export interface RootRouteChildren {
   ApiPublicProfileRoute: typeof ApiPublicProfileRoute
   ApiPublicUsersRoute: typeof ApiPublicUsersRouteWithChildren
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicZzdebugRoute: typeof ApiPublicZzdebugRoute
   ApiPublicPositionsIdRoute: typeof ApiPublicPositionsIdRoute
 }
 
@@ -301,6 +314,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/zzdebug': {
+      id: '/api/public/zzdebug'
+      path: '/api/public/zzdebug'
+      fullPath: '/api/public/zzdebug'
+      preLoaderRoute: typeof ApiPublicZzdebugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/connections/$id': {
       id: '/api/public/connections/$id'
       path: '/$id'
@@ -379,6 +399,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicProfileRoute: ApiPublicProfileRoute,
   ApiPublicUsersRoute: ApiPublicUsersRouteWithChildren,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicZzdebugRoute: ApiPublicZzdebugRoute,
   ApiPublicPositionsIdRoute: ApiPublicPositionsIdRoute,
 }
 export const routeTree = rootRouteImport
