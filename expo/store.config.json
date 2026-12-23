@@ -1,0 +1,33 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "KingFX: Auto Trading",
+        "subtitle": "Forex quotes, broker connect",
+        "description": "Trade the forex market from one clean, focused app.\n\nKingFX brings live quotes, a chart view and your trading account together, so you can see the market and act on it without switching screens.\n\nWatch prices at a glance. The Quotes tab lists each symbol with simple Buy and Sell actions, so you can move when you are ready.\n\nConnect your broker. Link your Deriv or MetaApi account, then follow your balance, open positions and trade history in the Trade tab.\n\nActivate with your product key. Enter the key you received and your access is set up. You can manage your connected broker accounts and remove one whenever you like.\n\nFor owners, a dashboard lets you generate and delete product keys and block members when needed.\n\nTrading carries risk. Only trade with money you can afford to lose.",
+        "keywords": [
+          "deriv",
+          "metaapi",
+          "charts",
+          "positions",
+          "balance",
+          "currency",
+          "market",
+          "signals",
+          "investing"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "KingFX: Smart Auto Trading",
+        "shortDescription": "Forex quotes, charts and broker connection with Buy and Sell in one app.",
+        "fullDescription": "KingFX is a mobile trading app that puts forex quotes, charts and your broker account in one place.\n\nLive quotes\nThe Quotes tab lists each symbol with clear Buy and Sell actions. You can scan the market quickly and act when you are ready to trade.\n\nChart view\nOpen the chart tab to follow price movement for the symbols you care about.\n\nConnect your broker\nLink your Deriv account or your MetaApi account to bring your trading activity into the app. You can reconnect at any time, and you can remove a broker account when you no longer need it.\n\nTrack your account\nThe Trade tab shows your balance, open positions and history, so you always know where your account stands.\n\nActivate with a product key\nEnter the product key you received to unlock access. Your account screen shows who is signed in and lists your connected broker accounts.\n\nTools for owners\nIf you manage members, the owner dashboard lets you generate product keys, delete keys and block members. Removing a key ends access for the member who used it.\n\nTrading foreign exchange carries risk, and you should only trade with money you can afford to lose."
+      }
+    }
+  }
+}
