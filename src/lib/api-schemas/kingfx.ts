@@ -21,11 +21,16 @@ export const LicenseSchema = z.object({
   active: z.boolean(),
   lifetime: z.boolean(),
   expiresAt: timestamp.nullable(),
+  /** Why the member cannot enter: none, expired, deactivated, device or blocked. Null when they can. */
+  reason: z.string().nullable(),
 });
+
+export const Profile = z.object({ fullName: z.string(), email: z.string(), phone: z.string() });
 
 export const Me = z.object({
   isOwner: z.boolean(),
   license: LicenseSchema,
+  profile: Profile.nullable(),
   connections: z.array(Connection),
 });
 
@@ -73,4 +78,20 @@ export const ProductKey = z.object({
   used: z.boolean(),
   expiresAt: timestamp.nullable(),
   createdAt: timestamp,
+  active: z.boolean(),
+  userName: z.string().nullable(),
+  userEmail: z.string().nullable(),
+});
+
+export const Member = z.object({
+  id: z.uuid(),
+  fullName: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  keyCode: z.string().nullable(),
+  expiresAt: timestamp.nullable(),
+  lifetime: z.boolean(),
+  /** Active, Expired, Deactivated, No key or Blocked. */
+  status: z.string(),
+  blocked: z.boolean(),
 });

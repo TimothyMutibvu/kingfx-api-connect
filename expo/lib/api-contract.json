@@ -191,6 +191,21 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "userName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "userEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -199,7 +214,45 @@
           "durationDays",
           "used",
           "expiresAt",
-          "createdAt"
+          "createdAt",
+          "active",
+          "userName",
+          "userEmail"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deleteKey",
+      "method": "DELETE",
+      "path": "/api/public/keys/$id",
+      "file": "src/routes/api/public/keys.$id.ts",
+      "summary": "Owner only: deletes a product key. A member who used it loses access.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
         ],
         "additionalProperties": false
       }
@@ -352,7 +405,17 @@
       "file": "src/routes/api/public/me.ts",
       "summary": "The caller's product key status, owner flag and broker connections",
       "public": false,
-      "input": null,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100
+          }
+        }
+      },
       "output": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -380,14 +443,48 @@
                     "type": "null"
                   }
                 ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
               "active",
               "lifetime",
-              "expiresAt"
+              "expiresAt",
+              "reason"
             ],
             "additionalProperties": false
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "connections": {
             "type": "array",
@@ -434,6 +531,7 @@
         "required": [
           "isOwner",
           "license",
+          "profile",
           "connections"
         ],
         "additionalProperties": false
@@ -489,6 +587,21 @@
                   "type": "string",
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "userName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "userEmail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -497,7 +610,10 @@
                 "durationDays",
                 "used",
                 "expiresAt",
-                "createdAt"
+                "createdAt",
+                "active",
+                "userName",
+                "userEmail"
               ],
               "additionalProperties": false
             }
@@ -592,6 +708,86 @@
         },
         "required": [
           "trades"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listUsers",
+      "method": "GET",
+      "path": "/api/public/users",
+      "file": "src/routes/api/public/users.ts",
+      "summary": "Owner only: every member with the key they used, its expiry and their status",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "fullName": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": "string"
+                },
+                "keyCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "expiresAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lifetime": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "blocked": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "fullName",
+                "email",
+                "phone",
+                "keyCode",
+                "expiresAt",
+                "lifetime",
+                "status",
+                "blocked"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "users"
         ],
         "additionalProperties": false
       }
@@ -729,6 +925,11 @@
             "type": "string",
             "minLength": 6,
             "maxLength": 40
+          },
+          "deviceId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100
           }
         },
         "required": [
@@ -756,12 +957,71 @@
                 "type": "null"
               }
             ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "active",
           "lifetime",
-          "expiresAt"
+          "expiresAt",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "saveProfile",
+      "method": "POST",
+      "path": "/api/public/profile",
+      "file": "src/routes/api/public/profile.ts",
+      "summary": "Saves the caller's full name, email and phone",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9 ()-]{6,24}$"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "fullName",
+          "phone"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fullName",
+          "email",
+          "phone"
         ],
         "additionalProperties": false
       }
@@ -800,6 +1060,84 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "setKeyActive",
+      "method": "PATCH",
+      "path": "/api/public/keys/$id",
+      "file": "src/routes/api/public/keys.$id.ts",
+      "summary": "Owner only: switches a product key on or off. A switched-off key stops working for its member.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "active"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setUserBlocked",
+      "method": "POST",
+      "path": "/api/public/users/$id",
+      "file": "src/routes/api/public/users.$id.ts",
+      "summary": "Owner only: blocks a member from KingFX, or lets them back in",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "blocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "blocked"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
@@ -807,21 +1145,26 @@
     "src/integrations/auth/setup.ts": "sha256:8c1ecff62a37f38631cc2e2a6e571e2d106c6408a867cb5b00f0759ae98fe3de",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/kingfx.ts": "sha256:31dd9f619def8fd167d8e888cebdb33021bbd036567481f7dc5429caea397ecd",
+    "src/lib/api-schemas/kingfx.ts": "sha256:1e9a49d3d21f2eb31d978875c561e70ce6a9c20a5c12912f7dcad0b1f0b0210a",
     "src/lib/brokers/crypto.server.ts": "sha256:7a38f762bf160436a17c539843a0d289bc8e5246e5caf38a0ae223eb57231308",
-    "src/lib/brokers/deriv.server.ts": "sha256:c8e24f7afe8a012c00997ad294dc051372d7d74298be22cd46a2635fd57f5e13",
-    "src/lib/brokers/index.server.ts": "sha256:c6d727440c47dcb1d6c439392c28fa163be2f97b72c10ed87e0fe16760dc2753",
+    "src/lib/brokers/deriv.server.ts": "sha256:b80f565b4f2f5b5ee6146e7c2ec01af21d63bae90d0ec7802eccd5f626a39dc1",
+    "src/lib/brokers/index.server.ts": "sha256:0de055736431178a2f226555da35cb3a7bf4600c9fde0a045d9642d3a6309468",
     "src/lib/brokers/metaapi.server.ts": "sha256:41361bdd110f107df0e8dc91e32861db09cf63f0f9b69ccf79d44b5c68fe14ec",
+    "src/lib/license.ts": "sha256:ad75e6a1282a827f6ca245007d2e94f553ad13ee8be49415604850e2ddf01adb",
     "src/lib/lovable-auth-api.server.ts": "sha256:bd521db00ca8bf8fa889a4535dd45f6009f5f748d2a21471807f9218712070f8",
     "src/lib/trading-rules.ts": "sha256:6466b076c11f8b3736cbf7821e2a3f32fd173e3218d9714803d25a41bfdf16c2",
     "src/routes/api/public/account.ts": "sha256:1bb3e98460da49fa5b70d0aecdc38be0e5a57bf114f9047093c767ae4fc6cf9d",
     "src/routes/api/public/connections.$id.ts": "sha256:8e49aa6fc922cd52ad670d0be47ce4c1560394886ba9ef32db5273da7b689e0e",
     "src/routes/api/public/connections.ts": "sha256:52a556db6d4cd6de0acec64dd4d6bfd55ac8f2cebc60d52bc9e1a1d089e68cf5",
-    "src/routes/api/public/keys.ts": "sha256:72c9006defb53bf2d4341d361f0d7a2c258122ff4cd926b4f0a4ceacb2396d49",
-    "src/routes/api/public/license.ts": "sha256:d04828672d0c40e5738120bd38a71452f4ef67f69fd1d14c64ac568799037356",
-    "src/routes/api/public/me.ts": "sha256:4470431a02c09830917e1b6c44a0f7aa86c21029544f0547647055ef0fb58a47",
+    "src/routes/api/public/keys.$id.ts": "sha256:722622f2efc899a2d52f11147f9ea2f086da53af469a90e9bab3df6815c5d061",
+    "src/routes/api/public/keys.ts": "sha256:ae415ae3ff8e88e371fedb34e83c61e4fd7bd10c943bf638236c66a5618801fe",
+    "src/routes/api/public/license.ts": "sha256:a0c53ce5186bdad9cbf762b7dd8a40c3e95f0cd27fc5839d46b99ccc9093bd5e",
+    "src/routes/api/public/me.ts": "sha256:ee2b7469a04dc989ec023cb8e3c4cdfe8f72f2e3f2901f03b63d250b6a9a413c",
     "src/routes/api/public/orders.ts": "sha256:cb2d0debcd060177d0b611f0db83e13408c431b999a34cbf5fcf8e707d2ed888",
     "src/routes/api/public/positions.$id.ts": "sha256:6419543e5c5ccc1da973667bf7519432a3b4c0c3253d69b7fcc6345675d83114",
+    "src/routes/api/public/profile.ts": "sha256:cb5fb8a222914e190fcf10e0abd7d9a9d7dc1205e79fb85e084affe9da870247",
+    "src/routes/api/public/users.$id.ts": "sha256:e4b8afc6b1471e3e9145b205178dfe08c49cd1aa8eb7c230b56c72c6c485167d",
+    "src/routes/api/public/users.ts": "sha256:3ee925b2a129522bd64e0a953e743a6a90c0f99a3616762b4cc2531ec1cc8e15",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }
 }

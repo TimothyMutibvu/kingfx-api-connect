@@ -17,9 +17,13 @@ import { Route as ApiPublicKeysRouteImport } from './routes/api/public/keys'
 import { Route as ApiPublicLicenseRouteImport } from './routes/api/public/license'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
+import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
+import { Route as ApiPublicUsersRouteImport } from './routes/api/public/users'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiPublicConnectionsIdRouteImport } from './routes/api/public/connections.$id'
+import { Route as ApiPublicKeysIdRouteImport } from './routes/api/public/keys.$id'
 import { Route as ApiPublicPositionsIdRouteImport } from './routes/api/public/positions.$id'
+import { Route as ApiPublicUsersIdRouteImport } from './routes/api/public/users.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -61,6 +65,16 @@ const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
   path: '/api/public/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicProfileRoute = ApiPublicProfileRouteImport.update({
+  id: '/api/public/profile',
+  path: '/api/public/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicUsersRoute = ApiPublicUsersRouteImport.update({
+  id: '/api/public/users',
+  path: '/api/public/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   id: '/api/public/version',
   path: '/api/public/version',
@@ -71,10 +85,20 @@ const ApiPublicConnectionsIdRoute = ApiPublicConnectionsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiPublicConnectionsRoute,
 } as any)
+const ApiPublicKeysIdRoute = ApiPublicKeysIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicKeysRoute,
+} as any)
 const ApiPublicPositionsIdRoute = ApiPublicPositionsIdRouteImport.update({
   id: '/api/public/positions/$id',
   path: '/api/public/positions/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicUsersIdRoute = ApiPublicUsersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicUsersRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -82,26 +106,34 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/public/account': typeof ApiPublicAccountRoute
   '/api/public/connections': typeof ApiPublicConnectionsRouteWithChildren
-  '/api/public/keys': typeof ApiPublicKeysRoute
+  '/api/public/keys': typeof ApiPublicKeysRouteWithChildren
   '/api/public/license': typeof ApiPublicLicenseRoute
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/orders': typeof ApiPublicOrdersRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/users': typeof ApiPublicUsersRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/connections/$id': typeof ApiPublicConnectionsIdRoute
+  '/api/public/keys/$id': typeof ApiPublicKeysIdRoute
   '/api/public/positions/$id': typeof ApiPublicPositionsIdRoute
+  '/api/public/users/$id': typeof ApiPublicUsersIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/public/account': typeof ApiPublicAccountRoute
   '/api/public/connections': typeof ApiPublicConnectionsRouteWithChildren
-  '/api/public/keys': typeof ApiPublicKeysRoute
+  '/api/public/keys': typeof ApiPublicKeysRouteWithChildren
   '/api/public/license': typeof ApiPublicLicenseRoute
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/orders': typeof ApiPublicOrdersRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/users': typeof ApiPublicUsersRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/connections/$id': typeof ApiPublicConnectionsIdRoute
+  '/api/public/keys/$id': typeof ApiPublicKeysIdRoute
   '/api/public/positions/$id': typeof ApiPublicPositionsIdRoute
+  '/api/public/users/$id': typeof ApiPublicUsersIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -109,13 +141,17 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/public/account': typeof ApiPublicAccountRoute
   '/api/public/connections': typeof ApiPublicConnectionsRouteWithChildren
-  '/api/public/keys': typeof ApiPublicKeysRoute
+  '/api/public/keys': typeof ApiPublicKeysRouteWithChildren
   '/api/public/license': typeof ApiPublicLicenseRoute
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/orders': typeof ApiPublicOrdersRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/users': typeof ApiPublicUsersRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/connections/$id': typeof ApiPublicConnectionsIdRoute
+  '/api/public/keys/$id': typeof ApiPublicKeysIdRoute
   '/api/public/positions/$id': typeof ApiPublicPositionsIdRoute
+  '/api/public/users/$id': typeof ApiPublicUsersIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -128,9 +164,13 @@ export interface FileRouteTypes {
     | '/api/public/license'
     | '/api/public/me'
     | '/api/public/orders'
+    | '/api/public/profile'
+    | '/api/public/users'
     | '/api/public/version'
     | '/api/public/connections/$id'
+    | '/api/public/keys/$id'
     | '/api/public/positions/$id'
+    | '/api/public/users/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -141,9 +181,13 @@ export interface FileRouteTypes {
     | '/api/public/license'
     | '/api/public/me'
     | '/api/public/orders'
+    | '/api/public/profile'
+    | '/api/public/users'
     | '/api/public/version'
     | '/api/public/connections/$id'
+    | '/api/public/keys/$id'
     | '/api/public/positions/$id'
+    | '/api/public/users/$id'
   id:
     | '__root__'
     | '/'
@@ -154,9 +198,13 @@ export interface FileRouteTypes {
     | '/api/public/license'
     | '/api/public/me'
     | '/api/public/orders'
+    | '/api/public/profile'
+    | '/api/public/users'
     | '/api/public/version'
     | '/api/public/connections/$id'
+    | '/api/public/keys/$id'
     | '/api/public/positions/$id'
+    | '/api/public/users/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -164,10 +212,12 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPublicAccountRoute: typeof ApiPublicAccountRoute
   ApiPublicConnectionsRoute: typeof ApiPublicConnectionsRouteWithChildren
-  ApiPublicKeysRoute: typeof ApiPublicKeysRoute
+  ApiPublicKeysRoute: typeof ApiPublicKeysRouteWithChildren
   ApiPublicLicenseRoute: typeof ApiPublicLicenseRoute
   ApiPublicMeRoute: typeof ApiPublicMeRoute
   ApiPublicOrdersRoute: typeof ApiPublicOrdersRoute
+  ApiPublicProfileRoute: typeof ApiPublicProfileRoute
+  ApiPublicUsersRoute: typeof ApiPublicUsersRouteWithChildren
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   ApiPublicPositionsIdRoute: typeof ApiPublicPositionsIdRoute
 }
@@ -230,6 +280,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/profile': {
+      id: '/api/public/profile'
+      path: '/api/public/profile'
+      fullPath: '/api/public/profile'
+      preLoaderRoute: typeof ApiPublicProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/users': {
+      id: '/api/public/users'
+      path: '/api/public/users'
+      fullPath: '/api/public/users'
+      preLoaderRoute: typeof ApiPublicUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/version': {
       id: '/api/public/version'
       path: '/api/public/version'
@@ -244,12 +308,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicConnectionsIdRouteImport
       parentRoute: typeof ApiPublicConnectionsRoute
     }
+    '/api/public/keys/$id': {
+      id: '/api/public/keys/$id'
+      path: '/$id'
+      fullPath: '/api/public/keys/$id'
+      preLoaderRoute: typeof ApiPublicKeysIdRouteImport
+      parentRoute: typeof ApiPublicKeysRoute
+    }
     '/api/public/positions/$id': {
       id: '/api/public/positions/$id'
       path: '/api/public/positions/$id'
       fullPath: '/api/public/positions/$id'
       preLoaderRoute: typeof ApiPublicPositionsIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/public/users/$id': {
+      id: '/api/public/users/$id'
+      path: '/$id'
+      fullPath: '/api/public/users/$id'
+      preLoaderRoute: typeof ApiPublicUsersIdRouteImport
+      parentRoute: typeof ApiPublicUsersRoute
     }
   }
 }
@@ -265,15 +343,41 @@ const ApiPublicConnectionsRouteChildren: ApiPublicConnectionsRouteChildren = {
 const ApiPublicConnectionsRouteWithChildren =
   ApiPublicConnectionsRoute._addFileChildren(ApiPublicConnectionsRouteChildren)
 
+interface ApiPublicKeysRouteChildren {
+  ApiPublicKeysIdRoute: typeof ApiPublicKeysIdRoute
+}
+
+const ApiPublicKeysRouteChildren: ApiPublicKeysRouteChildren = {
+  ApiPublicKeysIdRoute: ApiPublicKeysIdRoute,
+}
+
+const ApiPublicKeysRouteWithChildren = ApiPublicKeysRoute._addFileChildren(
+  ApiPublicKeysRouteChildren,
+)
+
+interface ApiPublicUsersRouteChildren {
+  ApiPublicUsersIdRoute: typeof ApiPublicUsersIdRoute
+}
+
+const ApiPublicUsersRouteChildren: ApiPublicUsersRouteChildren = {
+  ApiPublicUsersIdRoute: ApiPublicUsersIdRoute,
+}
+
+const ApiPublicUsersRouteWithChildren = ApiPublicUsersRoute._addFileChildren(
+  ApiPublicUsersRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPublicAccountRoute: ApiPublicAccountRoute,
   ApiPublicConnectionsRoute: ApiPublicConnectionsRouteWithChildren,
-  ApiPublicKeysRoute: ApiPublicKeysRoute,
+  ApiPublicKeysRoute: ApiPublicKeysRouteWithChildren,
   ApiPublicLicenseRoute: ApiPublicLicenseRoute,
   ApiPublicMeRoute: ApiPublicMeRoute,
   ApiPublicOrdersRoute: ApiPublicOrdersRoute,
+  ApiPublicProfileRoute: ApiPublicProfileRoute,
+  ApiPublicUsersRoute: ApiPublicUsersRouteWithChildren,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
   ApiPublicPositionsIdRoute: ApiPublicPositionsIdRoute,
 }

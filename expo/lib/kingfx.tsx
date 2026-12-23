@@ -14,6 +14,7 @@ import {
 } from "@/lib/api.gen";
 import { BackendUnavailableError, UpdateRequiredError } from "@/lib/lovable-api";
 import { type LovableSession, useLovableSession } from "@/lib/lovable-auth-phone";
+import { getDeviceId } from "@/lib/device";
 import { useCandles, useQuotes } from "@/lib/market";
 import { type SimTrade, simOutcome, simStake } from "@/lib/sim";
 import { analyze } from "@/lib/strategy";
@@ -114,7 +115,7 @@ export function KingFxProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     setMeStatus((status) => (status === "ready" ? status : "loading"));
     try {
-      setMe(await getMe());
+      setMe(await getMe({ deviceId: await getDeviceId() }));
       setMeStatus("ready");
     } catch {
       setMeStatus("error");

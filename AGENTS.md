@@ -38,3 +38,5 @@ use the editor.
 - Trading limits live in `src/lib/trading-rules.ts` and are enforced in the order route, never only on the phone. Why: a modified app must not skip risk limits.
 - Strategy logic stays pure in `expo/lib/strategy.ts` with `bun test`; rules in `src/lib/trading-rules.ts` are tested with vitest in `src/test/`. Why: both decide real orders.
 - Owner (admin) rights come only from `public.user_roles` via `has_role`, granted by migration. Why: nobody may promote themselves.
+- Who may enter the app is decided by `src/lib/license.ts` (pure, vitest) and applied by `readLicense`; the phone only shows the result through `components/kingfx/AppGate.tsx`. Why: key, device and block rules must not be skippable on the phone.
+- A broker session failure answers 424 with `[Code] message`; a refused order answers 400. Only a 424 lets the phone open a Demo Simulation trade (`expo/lib/sim.ts`, kept on the device). Why: a simulated trade must never hide a real refusal.

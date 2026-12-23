@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { redeemKey } from "@/lib/api.gen";
+import { getDeviceId } from "@/lib/device";
 import { errorMessage, useKingFx } from "@/lib/kingfx";
 import { space } from "@/lib/theme";
 
@@ -23,7 +24,7 @@ export default function ActivateScreen() {
     setBusy(true);
     setProblem(null);
     try {
-      await redeemKey({ code: code.replace(/\s+/g, "") });
+      await redeemKey({ code: code.replace(/\s+/g, ""), deviceId: await getDeviceId() });
       await refreshMe();
       toast.show({ message: "KingFX activated" });
       router.back();

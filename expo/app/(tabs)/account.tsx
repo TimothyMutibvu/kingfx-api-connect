@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { AccountBadge } from "@/components/kingfx/Badge";
 import { SignInCard } from "@/components/kingfx/SignInCard";
+import { Signature } from "@/components/kingfx/Signature";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -208,7 +209,7 @@ export default function AccountScreen() {
                 )
               ) : null}
               {me.license.active ? (
-                <Button variant={me.connections.length === 0 ? "default" : "tinted"} className="mt-item" onPress={() => router.push("/connect")}>
+                <Button variant={me.connections.length === 0 ? "default" : "tinted"} className="mt-item" onPress={() => router.push("/brokers")}>
                   Connect broker
                 </Button>
               ) : (
@@ -219,9 +220,15 @@ export default function AccountScreen() {
 
               {me.isOwner ? (
                 <>
-                  <Text className="mt-group text-[20px] font-bold">Owner</Text>
+                  <Text className="mt-group text-[20px] font-bold">Owner dashboard</Text>
+                  <Text variant="caption" className="mt-inline text-[13px]">
+                    Only you can see this.
+                  </Text>
                   <Button variant="tinted" className="mt-stack" onPress={() => router.push("/keys")}>
-                    Manage product keys
+                    Product keys
+                  </Button>
+                  <Button variant="tinted" className="mt-stack" onPress={() => router.push("/users")}>
+                    Members
                   </Button>
                 </>
               ) : null}
@@ -247,6 +254,7 @@ export default function AccountScreen() {
       <Text variant="caption" className="mt-group text-[13px] leading-[18px]">
         Trading is risky and you can lose money. Start on a demo account. KingFX never asks for your MT5 password.
       </Text>
+      <Signature className="mt-group" />
     </ScrollView>
   );
 }

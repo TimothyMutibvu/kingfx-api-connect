@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocked_users: {
+        Row: {
+          created_at: string
+          created_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       broker_connections: {
         Row: {
           account_id: string
@@ -65,9 +84,11 @@ export type Database = {
           code: string
           created_at: string
           created_by: string
+          device_id: string | null
           duration_days: number | null
           expires_at: string | null
           id: string
+          is_active: boolean
           redeemed_at: string | null
           redeemed_by: string | null
         }
@@ -76,9 +97,11 @@ export type Database = {
           code: string
           created_at?: string
           created_by?: string
+          device_id?: string | null
           duration_days?: number | null
           expires_at?: string | null
           id?: string
+          is_active?: boolean
           redeemed_at?: string | null
           redeemed_by?: string | null
         }
@@ -86,11 +109,38 @@ export type Database = {
           code?: string
           created_at?: string
           created_by?: string
+          device_id?: string | null
           duration_days?: number | null
           expires_at?: string | null
           id?: string
+          is_active?: boolean
           redeemed_at?: string | null
           redeemed_by?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          phone: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string
+          full_name: string
+          phone?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          phone?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -182,6 +232,13 @@ export type Database = {
       }
       redeem_product_key: {
         Args: { _code: string }
+        Returns: {
+          expires_at: string
+          lifetime: boolean
+        }[]
+      }
+      redeem_product_key_on_device: {
+        Args: { _code: string; _device_id: string }
         Returns: {
           expires_at: string
           lifetime: boolean

@@ -102,7 +102,7 @@ export default function TradeScreen() {
           <Text variant="caption" className="text-[15px] leading-[21px]">
             Use a Deriv API token, or MetaApi for Exness, XM and FTMO. Your MT5 password is never needed.
           </Text>
-          <Button onPress={() => router.push("/connect")}>Connect broker</Button>
+          <Button onPress={() => router.push("/brokers")}>Connect broker</Button>
         </View>
       ) : !account ? (
         accountError ? (

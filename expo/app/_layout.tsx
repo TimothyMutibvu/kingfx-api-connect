@@ -9,6 +9,7 @@ import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import appConfig from "../app.json";
+import { AppGate } from "../components/kingfx/AppGate";
 import { LovableApiGate } from "../components/lovable-api-gate";
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
 import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
@@ -111,7 +112,10 @@ export default function RootLayout() {
                         <Stack.Screen name="connect" options={{ ...sheetHeader, title: "Connect broker" }} />
                         <Stack.Screen name="activate" options={{ ...sheetHeader, title: "Product key" }} />
                         <Stack.Screen name="keys" options={{ ...sheetHeader, title: "Product keys" }} />
+                        <Stack.Screen name="users" options={{ ...sheetHeader, title: "Members" }} />
+                        <Stack.Screen name="brokers" options={{ ...sheetHeader, title: "Brokers" }} />
                       </Stack>
+                      <AppGate />
                     </KingFxProvider>
                   </LovableApiGate>
                 </ExpandHost>

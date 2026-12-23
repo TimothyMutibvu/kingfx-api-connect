@@ -50,10 +50,25 @@ export interface CreateKeyOutput {
   used: boolean;
   expiresAt: string | null;
   createdAt: string;
+  active: boolean;
+  userName: string | null;
+  userEmail: string | null;
 }
 /** Owner only: creates a product key. durationDays null means lifetime. */
 export function createKey(input: CreateKeyInput): Promise<CreateKeyOutput> {
   return api.post<CreateKeyOutput>(`/api/public/keys`, input);
+}
+
+export interface DeleteKeyInput {
+  id: string;
+}
+export interface DeleteKeyOutput {
+  ok: boolean;
+}
+/** Owner only: deletes a product key. A member who used it loses access. */
+export function deleteKey(input: DeleteKeyInput): Promise<DeleteKeyOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeleteKeyOutput>(`/api/public/keys/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface DisconnectBrokerInput {
@@ -93,13 +108,22 @@ export function getAccount(): Promise<GetAccountOutput> {
   return api.get<GetAccountOutput>(`/api/public/account`);
 }
 
+export interface GetMeInput {
+  deviceId?: string;
+}
 export interface GetMeOutput {
   isOwner: boolean;
   license: {
     active: boolean;
     lifetime: boolean;
     expiresAt: string | null;
+    reason: string | null;
   };
+  profile: {
+    fullName: string;
+    email: string;
+    phone: string;
+  } | null;
   connections: {
     id: string;
     provider: string;
@@ -111,8 +135,8 @@ export interface GetMeOutput {
   }[];
 }
 /** The caller's product key status, owner flag and broker connections */
-export function getMe(): Promise<GetMeOutput> {
-  return api.get<GetMeOutput>(`/api/public/me`);
+export function getMe(input: GetMeInput = {}): Promise<GetMeOutput> {
+  return api.get<GetMeOutput>(`/api/public/me` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface ListKeysOutput {
@@ -123,6 +147,9 @@ export interface ListKeysOutput {
     used: boolean;
     expiresAt: string | null;
     createdAt: string;
+    active: boolean;
+    userName: string | null;
+    userEmail: string | null;
   }[];
 }
 /** Owner only: the newest product keys */
@@ -148,6 +175,24 @@ export interface ListTradesOutput {
 /** The caller's newest orders placed from the app */
 export function listTrades(): Promise<ListTradesOutput> {
   return api.get<ListTradesOutput>(`/api/public/orders`);
+}
+
+export interface ListUsersOutput {
+  users: {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string;
+    keyCode: string | null;
+    expiresAt: string | null;
+    lifetime: boolean;
+    status: string;
+    blocked: boolean;
+  }[];
+}
+/** Owner only: every member with the key they used, its expiry and their status */
+export function listUsers(): Promise<ListUsersOutput> {
+  return api.get<ListUsersOutput>(`/api/public/users`);
 }
 
 export interface PlaceOrderInput {
@@ -177,15 +222,32 @@ export function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderOutput> {
 
 export interface RedeemKeyInput {
   code: string;
+  deviceId?: string;
 }
 export interface RedeemKeyOutput {
   active: boolean;
   lifetime: boolean;
   expiresAt: string | null;
+  reason: string | null;
 }
 /** Activates a product key for the caller */
 export function redeemKey(input: RedeemKeyInput): Promise<RedeemKeyOutput> {
   return api.post<RedeemKeyOutput>(`/api/public/license`, input);
+}
+
+export interface SaveProfileInput {
+  fullName: string;
+  phone: string;
+  email?: string;
+}
+export interface SaveProfileOutput {
+  fullName: string;
+  email: string;
+  phone: string;
+}
+/** Saves the caller's full name, email and phone */
+export function saveProfile(input: SaveProfileInput): Promise<SaveProfileOutput> {
+  return api.post<SaveProfileOutput>(`/api/public/profile`, input);
 }
 
 export interface SelectConnectionInput {
@@ -198,4 +260,30 @@ export interface SelectConnectionOutput {
 export function selectConnection(input: SelectConnectionInput): Promise<SelectConnectionOutput> {
   const { id, ...rest } = input;
   return api.post<SelectConnectionOutput>(`/api/public/connections/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface SetKeyActiveInput {
+  id: string;
+  active: boolean;
+}
+export interface SetKeyActiveOutput {
+  ok: boolean;
+}
+/** Owner only: switches a product key on or off. A switched-off key stops working for its member. */
+export function setKeyActive(input: SetKeyActiveInput): Promise<SetKeyActiveOutput> {
+  const { id, ...rest } = input;
+  return api.patch<SetKeyActiveOutput>(`/api/public/keys/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface SetUserBlockedInput {
+  id: string;
+  blocked: boolean;
+}
+export interface SetUserBlockedOutput {
+  ok: boolean;
+}
+/** Owner only: blocks a member from KingFX, or lets them back in */
+export function setUserBlocked(input: SetUserBlockedInput): Promise<SetUserBlockedOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetUserBlockedOutput>(`/api/public/users/${encodeURIComponent(String(id))}`, rest);
 }

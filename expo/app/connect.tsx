@@ -18,9 +18,11 @@ export default function ConnectScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { refreshMe } = useKingFx();
-  const { reconnect } = useLocalSearchParams<{ reconnect?: string }>();
-  const reconnecting = reconnect === "deriv";
-  const [provider, setProvider] = useState<Provider>("deriv");
+  const params = useLocalSearchParams<{ reconnect?: string; provider?: string; broker?: string; server?: string }>();
+  const reconnecting = params.reconnect === "deriv";
+  // Coming from the Brokers screen, the broker is already chosen.
+  const chosen = params.provider === "deriv" || params.provider === "metaapi" ? params.provider : null;
+  const [provider, setProvider] = useState<Provider>(chosen ?? "deriv");
   const [token, setToken] = useState("");
   const [appId, setAppId] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -41,7 +43,8 @@ export default function ConnectScreen() {
       await refreshMe();
       const inUse = result.connections.find((connection) => connection.isActive);
       toast.show({ message: inUse ? `Connected · using your ${inUse.isDemo ? "demo" : "real"} account` : "Connected" });
-      router.back();
+      if (chosen && router.canDismiss()) router.dismissAll();
+      else router.back();
     } catch (error) {
       const failure = errorInfo(error);
       if (failure.code) console.error("[KingFX] connect failed", failure.code, failure.message);
@@ -61,6 +64,15 @@ export default function ConnectScreen() {
       >
         {reconnecting ? (
           <Text className="text-[20px] font-bold">Reconnect Deriv</Text>
+        ) : chosen ? (
+          <View>
+            <Text className="text-[20px] font-bold">{params.broker ?? (chosen === "deriv" ? "Deriv" : "Broker")}</Text>
+            {params.server ? (
+              <Text variant="caption" className="text-[13px]">
+                {params.server}
+              </Text>
+            ) : null}
+          </View>
         ) : (
           <SegmentedControl
             options={[

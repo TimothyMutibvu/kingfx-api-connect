@@ -4,23 +4,29 @@ import { z } from "zod/v4";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { ProductKey } from "@/lib/api-schemas/kingfx";
 
-const toKey = (row: {
+type KeyRow = {
   id: string;
   code: string;
   duration_days: number | null;
   redeemed_by: string | null;
   expires_at: string | null;
   created_at: string;
-}) => ({
+  is_active: boolean;
+};
+
+const toKey = (row: KeyRow, user?: { full_name: string; email: string }) => ({
   id: row.id,
   code: row.code,
   durationDays: row.duration_days,
   used: row.redeemed_by !== null,
   expiresAt: row.expires_at ? new Date(row.expires_at).toISOString() : null,
   createdAt: new Date(row.created_at).toISOString(),
+  active: row.is_active,
+  userName: user?.full_name ?? null,
+  userEmail: user?.email ?? null,
 });
 
-const COLUMNS = "id, code, duration_days, redeemed_by, expires_at, created_at";
+const COLUMNS = "id, code, duration_days, redeemed_by, expires_at, created_at, is_active";
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function newCode(): string {
@@ -50,7 +56,13 @@ export const Route = createFileRoute("/api/public/keys")({
             .order("id", { ascending: true })
             .limit(100);
           if (error) throw error;
-          return { keys: data.map(toKey) };
+          const userIds = [...new Set(data.flatMap((row) => (row.redeemed_by ? [row.redeemed_by] : [])))];
+          const users = userIds.length
+            ? await supabase.from("profiles").select("user_id, full_name, email").in("user_id", userIds)
+            : { data: [], error: null };
+          if (users.error) throw users.error;
+          const byId = new Map(users.data.map((user) => [user.user_id, user]));
+          return { keys: data.map((row) => toKey(row, row.redeemed_by ? byId.get(row.redeemed_by) : undefined)) };
         },
       }),
       apiPost({

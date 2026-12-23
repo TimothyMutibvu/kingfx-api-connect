@@ -10,21 +10,27 @@ export const Route = createFileRoute("/api/public/license")({
       apiPost({
         name: "redeemKey",
         summary: "Activates a product key for the caller",
-        input: z.object({ code: z.string().trim().min(6).max(40) }),
+        input: z.object({ code: z.string().trim().min(6).max(40), deviceId: z.string().trim().min(8).max(100).optional() }),
         output: LicenseSchema,
         handler: async ({ input, supabase }) => {
-          const { data, error } = await supabase.rpc("redeem_product_key", { _code: input.code });
+          // A wrong, used or switched-off key gets the same answer, so nobody can probe for valid keys.
+          const invalid = apiError(400, "Invalid Product Key. Contact Admin.");
+          const { data, error } = await supabase.rpc("redeem_product_key_on_device", {
+            _code: input.code,
+            _device_id: input.deviceId ?? "",
+          });
           if (error) {
-            if (error.message.includes("invalid_key")) throw apiError(400, "This product key is not valid.");
-            if (error.message.includes("key_used")) throw apiError(400, "This product key was already used.");
+            if (error.message.includes("user_blocked")) throw apiError(403, "Your account is blocked. Contact Admin.");
+            if (/invalid_key|key_used|key_inactive/.test(error.message)) throw invalid;
             throw error;
           }
           const row = data[0];
-          if (!row) throw apiError(400, "This product key is not valid.");
+          if (!row) throw invalid;
           return {
             active: true,
             lifetime: row.lifetime,
             expiresAt: row.expires_at ? new Date(row.expires_at).toISOString() : null,
+            reason: null,
           };
         },
       }),

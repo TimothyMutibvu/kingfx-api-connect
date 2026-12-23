@@ -2,6 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { apiError } from "@/lib/api-route";
+import { type License, licenseFrom } from "@/lib/license";
 import type { Database } from "@/integrations/supabase/types";
 
 import { decryptToken } from "./crypto.server";
@@ -34,30 +35,33 @@ export async function isOwner(supabase: Client, userId: string): Promise<boolean
   return data === true;
 }
 
-export interface License {
-  active: boolean;
-  lifetime: boolean;
-  expiresAt: string | null;
-}
+export type { License };
 
-/** The caller's product key: the longest-lasting one they activated. The owner needs none. */
-export async function readLicense(supabase: Client, userId: string, owner: boolean): Promise<License> {
-  if (owner) return { active: true, lifetime: true, expiresAt: null };
-  const { data, error } = await supabase
-    .from("product_keys")
-    .select("expires_at")
-    .eq("redeemed_by", userId)
-    .order("expires_at", { ascending: false, nullsFirst: true })
-    .limit(1);
-  if (error) throw error;
-  const row = data[0];
-  if (!row) return { active: false, lifetime: false, expiresAt: null };
-  if (row.expires_at === null) return { active: true, lifetime: true, expiresAt: null };
-  return { active: new Date(row.expires_at).getTime() > Date.now(), lifetime: false, expiresAt: row.expires_at };
+/** The caller's product key status. The owner needs none; a blocked member has none. */
+export async function readLicense(supabase: Client, userId: string, owner: boolean, deviceId?: string): Promise<License> {
+  if (owner) return licenseFrom({ keys: [], owner: true, blocked: false, now: Date.now() });
+  const [keys, block] = await Promise.all([
+    supabase.from("product_keys").select("expires_at, is_active, device_id").eq("redeemed_by", userId).limit(50),
+    supabase.from("blocked_users").select("user_id").eq("user_id", userId).maybeSingle(),
+  ]);
+  if (keys.error) throw keys.error;
+  if (block.error) throw block.error;
+  return licenseFrom({
+    keys: keys.data.map((row) => ({
+      expiresAt: row.expires_at === null ? null : new Date(row.expires_at).toISOString(),
+      isActive: row.is_active,
+      deviceId: row.device_id,
+    })),
+    owner: false,
+    blocked: block.data !== null,
+    deviceId,
+    now: Date.now(),
+  });
 }
 
 export async function requireLicense(supabase: Client, userId: string): Promise<void> {
   const license = await readLicense(supabase, userId, await isOwner(supabase, userId));
+  if (license.reason === "blocked") throw apiError(403, "Your account is blocked. Contact Admin.");
   if (!license.active) throw apiError(403, "Activate a KingFX product key first.");
 }
 
